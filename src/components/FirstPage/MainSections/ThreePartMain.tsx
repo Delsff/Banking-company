@@ -75,31 +75,38 @@ export const ThreePartMain = () => {
           Still you have any questions? Contact our Team via support@yourbank.com
         </motion.p>
         <div className='mt-10 grid grid-cols-1 gap-6 md:mt-15 lg:grid-cols-2 lg:gap-12'>
-          <AnimatePresence initial={false}>
-            {visibleFaqs.map((item, i) => (
-              <motion.div
-                key={item.question + i}
-                variants={i < INITIAL_COUNT ? fadeUp : undefined}
-                initial={i < INITIAL_COUNT ? undefined : { opacity: 0, y: 24 }}
-                animate={i < INITIAL_COUNT ? undefined : { opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: 24 }}
-                transition={{
-                  duration: 0.5,
-                  ease: 'easeOut',
-                  delay: i < INITIAL_COUNT ? 0 : (i - INITIAL_COUNT) * 0.1,
-                }}
-                whileHover={{ y: -4, borderColor: 'rgba(190, 242, 100, 0.3)' }}
-                className='flex w-full flex-col rounded-2xl border border-white/10 bg-white/5 backdrop-blur-md transition-colors overflow-hidden'
-              >
-                <h3 className='p-5 font-sans text-lg font-medium text-white sm:p-8'>
-                  {item.question}
-                </h3>
-                <div className='h-px w-full bg-white/10'></div>
-                <p className='p-5 font-sans font-light text-white/70 sm:p-8 leading-relaxed'>
-                  {item.answer}
-                </p>
-              </motion.div>
-            ))}
+          <AnimatePresence>
+            {visibleFaqs.map((item, i) => {
+              const isInitial = i < INITIAL_COUNT;
+              return (
+                <motion.div
+                  key={item.question + i}
+                  variants={isInitial ? fadeUp : undefined}
+                  initial={isInitial ? undefined : { opacity: 0, y: 32 }}
+                  animate={isInitial ? undefined : { opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: 24, transition: { duration: 0.25 } }}
+                  transition={
+                    isInitial
+                      ? undefined
+                      : {
+                          duration: 0.5,
+                          ease: [0.22, 1, 0.36, 1],
+                          delay: (i - INITIAL_COUNT) * 0.08,
+                        }
+                  }
+                  whileHover={{ y: -4, borderColor: 'rgba(190, 242, 100, 0.3)' }}
+                  className='flex w-full flex-col overflow-hidden rounded-2xl border border-white/10 bg-white/5 backdrop-blur-md transition-colors'
+                >
+                  <h3 className='p-5 font-sans text-lg font-medium text-white sm:p-8'>
+                    {item.question}
+                  </h3>
+                  <div className='h-px w-full bg-white/10' />
+                  <p className='p-5 font-sans font-light leading-relaxed text-white/70 sm:p-8'>
+                    {item.answer}
+                  </p>
+                </motion.div>
+              );
+            })}
           </AnimatePresence>
         </div>
         <motion.div variants={fadeUp} className='flex justify-center mt-10'>

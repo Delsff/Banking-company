@@ -1,6 +1,12 @@
 import { useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { container, fadeUp } from '../../RevealAnimation/animations';
+import {
+  container,
+  fadeUp,
+  slideLeft,
+  tabContent,
+  cardItem,
+} from '../../RevealAnimation/animations';
 
 const tabs = [
   {
@@ -97,6 +103,7 @@ export const SecondPartMain = () => {
       <motion.h2 variants={fadeUp} className='font-sans text-4xl font-medium text-white'>
         Our <span className='text-lime-300 font-sans text-4xl font-medium'>Features</span>
       </motion.h2>
+
       <motion.p
         variants={fadeUp}
         className='mt-2 max-w-2xl font-sans text-base font-light text-white/85'
@@ -105,10 +112,10 @@ export const SecondPartMain = () => {
         secure transactions, and personalized financial insights, all designed to enhance your
         banking experience
       </motion.p>
-      <div className='grid grid-cols-1 gap-6 lg:grid-cols-[260px_1fr] mt-15'>
+      <div className='mt-15 grid grid-cols-1 gap-6 lg:grid-cols-[260px_1fr]'>
         <motion.div
-          variants={fadeUp}
-          className='flex flex-row lg:flex-col gap-3 overflow-x-auto rounded-2xl bg-white/5 p-4 lg:self-start border border-white/10 backdrop-blur-md'
+          variants={slideLeft}
+          className='flex flex-row gap-3 overflow-x-auto rounded-2xl border border-white/10 bg-white/5 p-4 backdrop-blur-md lg:flex-col lg:self-start'
         >
           {tabs.map((tab, i) => (
             <button
@@ -120,42 +127,42 @@ export const SecondPartMain = () => {
               className={`h-12 shrink-0 cursor-pointer rounded-full px-6 font-sans text-base transition-all duration-300 ${
                 active === i
                   ? 'bg-lime-300 text-black font-medium shadow-lg shadow-lime-300/10'
-                  : 'bg-black/20 text-white hover:bg-white/10 border border-white/5'
+                  : 'border border-white/5 bg-black/20 text-white hover:bg-white/10'
               }`}
             >
               {tab.name}
             </button>
           ))}
         </motion.div>
-        <AnimatePresence mode='wait'>
-          <motion.div
-            key={active}
-            initial={{ opacity: 0, y: 15 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -15 }}
-            transition={{ duration: 0.3, ease: 'easeInOut' }}
-            className='grid grid-cols-1 gap-6 md:grid-cols-2'
-          >
-            {tabs[active].cards.map((card, idx) => (
-              <motion.article
-                key={card.title}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.4, delay: idx * 0.08, ease: 'easeOut' }}
-                whileHover={{ y: -6, borderColor: 'rgba(190, 242, 100, 0.4)' }}
-                className='group flex min-h-44 flex-col gap-6 rounded-2xl border border-white/10 bg-white/5 p-5 sm:p-8 backdrop-blur-md transition-colors cursor-default'
-              >
-                <div className='flex items-center justify-between gap-4'>
-                  <h3 className='font-sans text-xl font-medium text-white'>{card.title}</h3>
-                  <ArrowIcon />
-                </div>
-                <p className='font-sans text-base font-light text-white/70 leading-relaxed'>
-                  {card.text}
-                </p>
-              </motion.article>
-            ))}
-          </motion.div>
-        </AnimatePresence>
+        <motion.div variants={fadeUp}>
+          <AnimatePresence mode='wait'>
+            <motion.div
+              key={active}
+              variants={tabContent}
+              initial='hidden'
+              animate='show'
+              exit='exit'
+              className='grid grid-cols-1 gap-6 md:grid-cols-2'
+            >
+              {tabs[active].cards.map((card) => (
+                <motion.article
+                  key={card.title}
+                  variants={cardItem}
+                  whileHover={{ y: -6, borderColor: 'rgba(190, 242, 100, 0.4)' }}
+                  className='group flex min-h-44 cursor-default flex-col gap-6 rounded-2xl border border-white/10 bg-white/5 p-5 backdrop-blur-md transition-colors sm:p-8'
+                >
+                  <div className='flex items-center justify-between gap-4'>
+                    <h3 className='font-sans text-xl font-medium text-white'>{card.title}</h3>
+                    <ArrowIcon />
+                  </div>
+                  <p className='font-sans text-base font-light leading-relaxed text-white/70'>
+                    {card.text}
+                  </p>
+                </motion.article>
+              ))}
+            </motion.div>
+          </AnimatePresence>
+        </motion.div>
       </div>
     </motion.section>
   );
