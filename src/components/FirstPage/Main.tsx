@@ -2,7 +2,7 @@ import { FirstPartMain } from './MainSections/FirstPartMain';
 import { SecondPartMain } from './MainSections/SecondPartMain';
 import { ThreePartMain } from './MainSections/ThreePartMain';
 import { AnimatePresence, motion } from 'motion/react';
-import { container, fadeUp } from '../RevealAnimation/animations';
+import { container, fadeUp, iconPop, tabContent, cardItem } from '../RevealAnimation/animations';
 import { useState } from 'react';
 
 type Tab = 'individuals' | 'businesses';
@@ -89,19 +89,22 @@ export const MainHome = () => {
         <AnimatePresence mode='wait'>
           <motion.section
             key={tab}
-            variants={container}
+            variants={tabContent}
             initial='hidden'
-            animate='show'
-            exit={{ opacity: 0, y: -12, transition: { duration: 0.2 } }}
+            whileInView='show'
+            exit='exit'
+            viewport={{ once: true, amount: 0.25 }}
             className='mt-20 grid grid-cols-1 gap-12 md:grid-cols-3 md:gap-0'
           >
             {products.map((item, i) => (
               <motion.div
                 key={item.title}
-                variants={fadeUp}
-                className={`flex flex-col items-center gap-10 text-center md:px-8 ${i > 0 ? 'md:border-none md:border-white/20' : ''}`}
+                variants={cardItem}
+                className={`flex flex-col items-center gap-10 text-center md:px-8 ${
+                  i > 0 ? 'md:border-l md:border-white/20' : ''
+                }`}
               >
-                <img src={item.icon} alt='' className='h-20 w-20' />
+                <motion.img variants={iconPop} src={item.icon} alt='' className='h-20 w-20' />
                 <div className='flex flex-col gap-3'>
                   <h3 className='font-sans text-2xl font-medium text-white'>{item.title}</h3>
                   <p className='font-sans text-base font-light text-white/80'>{item.text}</p>
