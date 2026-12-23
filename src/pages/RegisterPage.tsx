@@ -1,7 +1,7 @@
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { Navbar } from '../components/Navbar/Navbar';
 import { FooterHome } from '../components/FirstPage/Footer';
@@ -14,6 +14,9 @@ import { useState } from 'react';
 import { Reveal } from '../components/RevealAnimation/animations';
 import { AnimatePresence } from 'motion/react';
 import { fadeUp, container } from '../components/RevealAnimation/animations';
+import { useAuthStore, type User } from '../store/authStore';
+import { api } from '../api/client';
+import { DemoButton } from '../components/Auth/DemoButton';
 
 const testimonialTabs: { id: TestimonialTab; label: string }[] = [
   { id: 'individuals', label: 'For Individuals' },
@@ -22,105 +25,107 @@ const testimonialTabs: { id: TestimonialTab; label: string }[] = [
 
 const schema = z
   .object({
-    name: z.string().min(2, 'At least 2 characters'),
-    email: z.string().min(1, 'Email is required').email('Enter a valid email'),
+    name: z.string().trim().min(2, 'At least 2 characters'),
+    email: z.string().trim().email('Invalid email'),
     password: z.string().min(8, 'At least 8 characters'),
-    confirmPassword: z.string().min(1, 'Confirm your password'),
-    terms: z.literal(true, { message: 'You must accept the terms' }),
+    confirmPassword: z.string(),
   })
   .refine((d) => d.password === d.confirmPassword, {
+    message: 'Passwords do not match',
     path: ['confirmPassword'],
-    message: 'Passwords do no match',
   });
-type FormData = z.infer<typeof schema>;
+
+type FormValues = z.infer<typeof schema>;
 
 export const RegisterPage = () => {
   const [tab, setTab] = useState<TestimonialTab>('individuals');
   const navigate = useNavigate();
+  const token = useAuthStore((s) => s.token);
+  const setAuth = useAuthStore((s) => s.setAuth);
+  const [serverError, setServerError] = useState<string | null>(null);
   const {
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
-  } = useForm<FormData>({ resolver: zodResolver(schema) });
-  const onSubmit = async (data: FormData) => {
-    console.log(data);
-    navigate('/');
+  } = useForm<FormValues>({ resolver: zodResolver(schema) });
+  if (token) return <Navigate to='/profile' replace />;
+  const onSubmit = async ({ name, email, password }: FormValues) => {
+    setServerError(null);
+    try {
+      const data = await api<{ token: string; user: User }>('/auth/register', {
+        method: 'POST',
+        body: { name, email, password },
+      });
+      setAuth(data.token, data.user);
+      navigate('/profile');
+    } catch (err) {
+      setServerError(err instanceof Error ? err.message : 'Something went wrong');
+    }
   };
   return (
     <div className='min-h-screen bg-black'>
       <header className='bg-black flow-root'>
         <Navbar />
       </header>
-      <AuthCard
-        title='Sign Up'
-        subtitle='Create your account to start your financial journey with YourBank.'
-      >
+      <AuthCard title='Create account' subtitle='Open your first account in a minute'>
         <form
           onSubmit={handleSubmit(onSubmit)}
           noValidate
-          className='mx-auto flex w-full max-w-2xl flex-col gap-4'
+          className='mx-auto flex w-full max-w-md flex-col gap-5'
         >
-          <div className='grid grid-cols-1 gap-4 md:grid-cols-2'>
-            <AuthField
-              label='Full Name'
-              placeholder='Enter your Name'
-              autoComplete='name'
-              registration={register('name')}
-              error={errors.name?.message}
-            />
-            <AuthField
-              label='Email'
-              type='email'
-              placeholder='Enter your Email'
-              autoComplete='email'
-              registration={register('email')}
-              error={errors.email?.message}
-            />
-            <AuthField
-              label='Password'
-              type='password'
-              placeholder='Create a Password'
-              autoComplete='new-password'
-              registration={register('password')}
-              error={errors.password?.message}
-            />
-            <AuthField
-              label='Confirm Password'
-              type='password'
-              placeholder='Repeat your Password'
-              autoComplete='new-password'
-              registration={register('confirmPassword')}
-              error={errors.confirmPassword?.message}
-            />
-          </div>
-          <label className='flex items-start gap-3 font-sans text-sm font-light text-white/80'>
-            <input
-              type='checkbox'
-              {...register('terms')}
-              className='mt-1 h-4 w-4 accent-lime-300'
-            />
-            I agree to the Terms of Service and Privacy Policy
-          </label>
-          {errors.terms && <p className='font-sans text-xs text-red-400'>{errors.terms.message}</p>}
-          <div className='mx-auto flex w-full max-w-md flex-col gap-3'>
-            <motion.button
-              type='submit'
-              disabled={isSubmitting}
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
-              className='h-12 w-full cursor-pointer rounded-full bg-lime-300 font-sans text-base text-black hover:bg-lime-400 disabled:opacity-60'
-            >
-              {isSubmitting ? 'Creating account...' : 'Create Account'}
-            </motion.button>
-            <Link
-              to='/login'
-              className='flex h-12 w-full items-center justify-center rounded-full bg-white/10 font-sans text-base text-white hover:bg-white/15'
-            >
-              Login
+          <AuthField
+            label='Full name'
+            placeholder='John Doe'
+            autoComplete='name'
+            registration={register('name')}
+            error={errors.name?.message}
+          />
+          <AuthField
+            label='Email'
+            type='email'
+            placeholder='you@example.com'
+            autoComplete='email'
+            registration={register('email')}
+            error={errors.email?.message}
+          />
+          <AuthField
+            label='Password'
+            type='password'
+            placeholder='Min 8 characters'
+            autoComplete='new-password'
+            registration={register('password')}
+            error={errors.password?.message}
+          />
+          <AuthField
+            label='Confirm password'
+            type='password'
+            placeholder='Repeat password'
+            autoComplete='new-password'
+            registration={register('confirmPassword')}
+            error={errors.confirmPassword?.message}
+          />
+
+          {serverError && (
+            <p className='text-center font-sans text-sm text-red-400'>{serverError}</p>
+          )}
+
+          <button
+            type='submit'
+            disabled={isSubmitting}
+            className='h-14 w-full cursor-pointer rounded-xl bg-lime-300 font-sans text-sm font-medium text-black transition hover:bg-lime-200 disabled:cursor-not-allowed disabled:opacity-60'
+          >
+            {isSubmitting ? 'Creating...' : 'Create account'}
+          </button>
+
+          <p className='text-center font-sans text-sm font-light text-white/60'>
+            Already have an account?{' '}
+            <Link to='/login' className='text-lime-300 hover:underline'>
+              Log in
             </Link>
-          </div>
+          </p>
         </form>
       </AuthCard>
+      <DemoButton />
       <section className='mx-auto mt-40 w-full max-w-330 px-5 mb-10'>
         <motion.div
           variants={container}

@@ -8,6 +8,10 @@ import { SecurityPage } from './pages/SecurityPage';
 import { LoginPage } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
 import { NotFoundPage } from './pages/NotFoundPage';
+import { ProtectedRoute } from './components/Auth/ProtectedRoute';
+import ProfilePage from './pages/ProfilePage';
+import SettingsPage from './pages/SettingsPage';
+import { ProfileLayout } from './components/Profile/ProfileLayuot';
 function App() {
   return (
     <BrowserRouter>
@@ -19,6 +23,13 @@ function App() {
         <Route path='/security' element={<SecurityPage />} />
         <Route path='/login' element={<LoginPage />} />
         <Route path='/register' element={<RegisterPage />} />
+
+        <Route element={<ProtectedRoute />}>
+          <Route element={<ProfileLayout />}>
+            <Route path='/profile' element={<ProfilePage />} />
+            <Route path='/profile/settings' element={<SettingsPage />} />
+          </Route>
+        </Route>
         <Route path='*' element={<NotFoundPage />} />
       </Routes>
     </BrowserRouter>

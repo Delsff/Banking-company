@@ -1,7 +1,7 @@
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { Navbar } from '../components/Navbar/Navbar';
 import { FooterHome } from '../components/FirstPage/Footer';
@@ -14,6 +14,9 @@ import { useState } from 'react';
 import { Reveal } from '../components/RevealAnimation/animations';
 import { AnimatePresence } from 'motion/react';
 import { fadeUp, container } from '../components/RevealAnimation/animations';
+import { useAuthStore, type User } from '../store/authStore';
+import { api } from '../api/client';
+import { DemoButton } from '../components/Auth/DemoButton';
 
 const testimonialTabs: { id: TestimonialTab; label: string }[] = [
   { id: 'individuals', label: 'For Individuals' },
@@ -21,74 +24,86 @@ const testimonialTabs: { id: TestimonialTab; label: string }[] = [
 ];
 
 const schema = z.object({
-  email: z.string().min(1, 'Email is required').email('Enter a valid email'),
-  password: z.string().min(6, 'At least 6 characters'),
+  email: z.string().trim().email('Invalid email'),
+  password: z.string().min(1, 'Password is required'),
 });
-type FormData = z.infer<typeof schema>;
+
+type FormValues = z.infer<typeof schema>;
 
 export const LoginPage = () => {
   const [tab, setTab] = useState<TestimonialTab>('individuals');
+  const token = useAuthStore((s) => s.token);
+  const setAuth = useAuthStore((s) => s.setAuth);
+  const [serverError, setServerError] = useState<string | null>(null);
   const navigate = useNavigate();
   const {
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
-  } = useForm<FormData>({ resolver: zodResolver(schema) });
-  const onSubmit = async (data: FormData) => {
-    console.log(data);
-    navigate('/');
+  } = useForm<FormValues>({ resolver: zodResolver(schema) });
+  if (token) return <Navigate to='/profile' replace />;
+  const onSubmit = async (values: FormValues) => {
+    setServerError(null);
+    try {
+      const data = await api<{ token: string; user: User }>('/auth/login', {
+        method: 'POST',
+        body: values,
+      });
+      setAuth(data.token, data.user);
+      navigate('/profile');
+    } catch (err) {
+      setServerError(err instanceof Error ? err.message : 'Something went wrong');
+    }
   };
   return (
     <div className='min-h-screen bg-black'>
       <header className='bg-black flow-root'>
         <Navbar />
       </header>
-      <AuthCard title='Login' subtitle='Welcome back! Please log in to access your account.'>
+      <AuthCard title='Welcome back' subtitle='Log in to manage your accounts'>
         <form
           onSubmit={handleSubmit(onSubmit)}
           noValidate
-          className='mx-auto flex w-full max-w-2xl flex-col gap-4'
+          className='mx-auto flex w-full max-w-md flex-col gap-5'
         >
-          <div className='grid grid-cols-1 gap-4 md:grid-cols-2'>
-            <AuthField
-              label='Email'
-              type='email'
-              placeholder='Enter your Email'
-              autoComplete='email'
-              registration={register('email')}
-              error={errors.email?.message}
-            />
-            <AuthField
-              label='Password'
-              type='password'
-              placeholder='Enter your Password'
-              autoComplete='current-password'
-              registration={register('password')}
-              error={errors.password?.message}
-            />
-          </div>
-          <Link to='#' className='mx-auto font-sans text-sm text-white hover:text-lime-300'>
-            Forgot Password?
-          </Link>
-          <div className='mx-auto flex w-full max-w-md flex-col gap-3'>
-            <motion.button
-              type='submit'
-              disabled={isSubmitting}
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
-              className='h-12 w-full cursor-pointer rounded-full bg-lime-300 font-sans text-base text-black hover:bg-lime-400 disabled:opacity-60'
-            >
-              {isSubmitting ? 'Logging in...' : 'Login'}
-            </motion.button>
-            <Link
-              to='/register'
-              className='flex h-12 w-full items-center justify-center rounded-full bg-white/10 font-sans text-base text-white hover:bg-white/15'
-            >
-              Sign Up
+          <AuthField
+            label='Email'
+            type='email'
+            placeholder='you@example.com'
+            autoComplete='email'
+            registration={register('email')}
+            error={errors.email?.message}
+          />
+          <AuthField
+            label='Password'
+            type='password'
+            placeholder='Your password'
+            autoComplete='current-password'
+            registration={register('password')}
+            error={errors.password?.message}
+          />
+
+          {serverError && (
+            <p className='text-center font-sans text-sm text-red-400'>{serverError}</p>
+          )}
+
+          <button
+            type='submit'
+            disabled={isSubmitting}
+            className='h-14 w-full cursor-pointer rounded-xl bg-lime-300 font-sans text-sm font-medium text-black transition hover:bg-lime-200 disabled:cursor-not-allowed disabled:opacity-60'
+          >
+            {isSubmitting ? 'Logging in...' : 'Log in'}
+          </button>
+
+          <p className='text-center font-sans text-sm font-light text-white/60'>
+            No account yet?{' '}
+            <Link to='/register' className='text-lime-300 hover:underline'>
+              Register
             </Link>
-          </div>
+          </p>
         </form>
       </AuthCard>
+      <DemoButton />
       <section className='mx-auto mt-40 w-full max-w-330 px-5 mb-10'>
         <motion.div
           variants={container}
