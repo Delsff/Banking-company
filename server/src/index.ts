@@ -8,7 +8,11 @@ import { errorHandler } from './middleware/error';
 
 const app = express();
 
-app.use(cors({ origin: CLIENT_ORIGIN }));
+app.use(
+  cors({
+    origin: CLIENT_ORIGIN.split(',').map((s) => s.trim()),
+  }),
+);
 app.use(express.json({ limit: '300kb' }));
 
 app.get('/api/health', (_req, res) => {
